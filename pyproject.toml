@@ -15,6 +15,7 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+docs = ["matplotlib>=3.7"]
 
 [project.scripts]
 wavecheck = "wavecheck.cli:main"
