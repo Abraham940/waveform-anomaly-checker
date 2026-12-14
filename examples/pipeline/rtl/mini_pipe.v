@@ -96,6 +96,7 @@ module mini_pipe #(
     reg        ex_valid;
     reg [15:0] ex_instr;
     reg [15:0] acc;
+    reg        wb_extra;
     wire [15:0] ex_result = ex_instr[15] ? acc : acc + {4'b0, ex_instr[11:0]};
 
     always @(posedge clk) begin
@@ -104,6 +105,7 @@ module mini_pipe #(
             ex_instr <= 16'd0;
             acc      <= 16'd0;
             wb_valid <= 1'b0;
+            wb_extra <= 1'b0;
             wb_data  <= 16'd0;
             retired  <= 16'd0;
         end else begin
@@ -111,7 +113,10 @@ module mini_pipe #(
             if (resp) ex_instr <= imem_rdata;
 
 `ifdef BUG_DOUBLE_WB
-            wb_valid <= ex_valid || (wb_valid && retired[2:0] == 3'd7);
+            // Wrong: every 8th instruction keeps the strobe up one extra cycle,
+            // so the consumer would count that writeback twice.
+            wb_extra <= ex_valid && (retired[2:0] == 3'd6);
+            wb_valid <= ex_valid || wb_extra;
 `else
             wb_valid <= ex_valid;
 `endif
