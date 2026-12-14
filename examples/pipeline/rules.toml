@@ -1,0 +1,88 @@
+# wavecheck rules for the mini_pipe demo.
+# Signal names can be full paths (tb.dut.imem_valid) or any unique suffix.
+
+[clock]
+signal = "tb.clk"
+edge = "posedge"
+
+[reset]
+signal = "tb.rst_n"
+active = 0        # rst_n low means in reset
+holdoff = 1       # skip the first cycle after reset releases
+
+# ---------------------------------------------------------------- handshake
+[[rules]]
+type = "handshake"
+name = "imem_req"
+valid = "tb.imem_valid"
+ready = "tb.imem_ready"
+payload = ["tb.imem_addr"]
+# The memory's ready comes from a 16-bit maximal LFSR, whose longest run of
+# zeros is 15 bits, so ready can legitimately stay low for 14 cycles in a row.
+# A 500k-cycle run with max_wait = 12 caught exactly that once per LFSR period.
+max_wait = 16
+
+# ------------------------------------------------------------------- timing
+[[rules]]
+type = "latency"
+name = "imem_resp_latency"
+start = ["tb.imem_valid", "tb.imem_ready"]    # the accept cycle
+end = "tb.imem_rvalid"
+min_cycles = 2
+max_cycles = 6
+max_outstanding = 1           # memory only supports one request in flight
+
+[[rules]]
+type = "pulse"
+name = "rvalid_single_beat"
+signal = "tb.imem_rvalid"
+max_cycles = 1
+
+[[rules]]
+type = "pulse"
+name = "wb_strobe"
+signal = "tb.wb_valid"
+max_cycles = 1
+
+[[rules]]
+type = "glitch"
+name = "clean_edges"
+signals = ["tb.imem_valid", "tb.imem_ready", "tb.imem_rvalid", "tb.wb_valid"]
+aligned = true                # registered outputs may only move on the edge
+
+# ------------------------------------------------------------------- stalls
+[[rules]]
+type = "stall"
+name = "fetch_stall"
+signal = "tb.stall"
+max_cycles = 20
+
+[[rules]]
+type = "progress"
+name = "pc_moves"
+signal = "tb.pc"
+max_cycles = 32
+
+[[rules]]
+type = "progress"
+name = "instructions_retire"
+signal = "tb.retired"
+max_cycles = 32
+
+# ---------------------------------------------------------------- X checks
+[[rules]]
+type = "no_x"
+name = "control_known"
+signals = ["tb.imem_valid", "tb.imem_ready", "tb.imem_rvalid", "tb.stall", "tb.pc"]
+
+[[rules]]
+type = "no_x"
+name = "rdata_known"
+signals = ["tb.imem_rdata"]
+when = "tb.imem_rvalid"
+
+[[rules]]
+type = "no_x"
+name = "wb_data_known"
+signals = ["tb.wb_data"]
+when = "tb.wb_valid"
