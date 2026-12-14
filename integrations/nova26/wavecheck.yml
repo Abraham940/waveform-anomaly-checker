@@ -1,0 +1,45 @@
+# Drop this file into the NOVA-26 repo as .github/workflows/wavecheck.yml
+# and put rules.toml next to the testbench. Every push simulates the CPU,
+# checks the dump, and fails the build on any violation that is not in the
+# committed baseline.
+
+name: wavecheck
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  waveform-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install Icarus Verilog and wavecheck
+        run: |
+          sudo apt-get update && sudo apt-get install -y iverilog
+          pip install "git+https://github.com/Abraham940/waveform-anomaly-checker.git"
+
+      - name: Simulate NOVA-26
+        run: |
+          mkdir -p build
+          iverilog -g2012 -o build/nova26.vvp rtl/*.v tb/nova26_tb.v
+          vvp -n build/nova26.vvp +vcd=build/nova26.vcd
+
+      - name: Check waveform
+        run: |
+          wavecheck check build/nova26.vcd -c verif/rules.toml \
+            --baseline verif/wavecheck-baseline.json \
+            --github --junit build/wavecheck.xml --json build/wavecheck.json
+
+      - name: Upload dump and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nova26-wavecheck
+          path: build/*.vcd
+          retention-days: 7

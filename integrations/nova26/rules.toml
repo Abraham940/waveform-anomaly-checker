@@ -1,0 +1,56 @@
+# Starting rule set for NOVA-26 (26-bit pipelined Harvard CPU).
+# Replace the signal paths with the real ones from your testbench:
+#   wavecheck signals build/nova26.vcd --grep stall
+# then record a baseline once the design is clean:
+#   wavecheck baseline build/nova26.vcd -c verif/rules.toml -o verif/wavecheck-baseline.json
+
+[clock]
+signal = "nova26_tb.clk"
+
+[reset]
+signal = "nova26_tb.rst"
+active = 1
+holdoff = 1
+
+# The PC has to keep moving unless the core has halted.
+[[rules]]
+type = "progress"
+name = "pc_advances"
+signal = "nova26_tb.dut.pc"
+max_cycles = 16
+enable = "nova26_tb.dut.running"
+
+# Hazard stalls in a 5-stage pipe should be a cycle or two (load-use).
+[[rules]]
+type = "stall"
+name = "hazard_stall"
+signal = "nova26_tb.dut.stall"
+max_cycles = 3
+
+# A flush should be a single-cycle strobe.
+[[rules]]
+type = "pulse"
+name = "flush_strobe"
+signal = "nova26_tb.dut.flush"
+max_cycles = 1
+
+# Register writeback data must be real data whenever it is written.
+[[rules]]
+type = "no_x"
+name = "writeback_known"
+signals = ["nova26_tb.dut.wb_data", "nova26_tb.dut.wb_rd"]
+when = "nova26_tb.dut.wb_en"
+
+# Control lines never X after reset.
+[[rules]]
+type = "no_x"
+name = "control_known"
+signals = ["nova26_tb.dut.pc", "nova26_tb.dut.stall", "nova26_tb.dut.flush"]
+
+# Data memory port: a load must get its data back in time.
+[[rules]]
+type = "latency"
+name = "dmem_load_latency"
+start = "nova26_tb.dut.dmem_re"
+end = "nova26_tb.dut.dmem_rvalid"
+max_cycles = 2

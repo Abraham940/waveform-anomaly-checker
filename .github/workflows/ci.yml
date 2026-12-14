@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Install wavecheck
+        run: pip install -e ".[test]"
+      - name: Run tests
+        run: pytest -v
+
+  bug-injection-regression:
+    # Simulates the demo pipeline clean and with each injected bug, and
+    # requires wavecheck to stay quiet on the clean build and catch every bug.
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: pip install -e .
+      - name: Bug-injection regression
+        run: python examples/pipeline/regress.py --cycles 5000
+
+      - name: Gate the clean design (what a real design repo would run)
+        run: |
+          wavecheck check examples/pipeline/build/clean.vcd \
+            -c examples/pipeline/rules.toml \
+            --github --junit reports/wavecheck.xml --json reports/wavecheck.json
+
+      - name: Upload waveforms and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wavecheck-demo
+          path: |
+            examples/pipeline/build/*.vcd
+            reports/
+          retention-days: 7
