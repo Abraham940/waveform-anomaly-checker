@@ -23,6 +23,10 @@ from .base import Context, Rule, Violation, positive, register
 def fmt(value: str) -> str:
     as_int = to_int(value)
     if as_int is None:
+        if set(value) == {"x"}:
+            return "X" if len(value) == 1 else f"all X ({len(value)} bits)"
+        if set(value) == {"z"}:
+            return "Z" if len(value) == 1 else f"all Z ({len(value)} bits)"
         return f"'b{value}"
     return f"0x{as_int:x}" if len(value) > 1 else str(as_int)
 
