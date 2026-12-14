@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wavecheck"
+version = "0.1.0"
+description = "Post-simulation checker that finds timing, handshake and stall bugs in VCD waveforms"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Abraham Khan" }]
+keywords = ["verilog", "vcd", "verification", "rtl", "eda"]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+wavecheck = "wavecheck.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["wavecheck*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
