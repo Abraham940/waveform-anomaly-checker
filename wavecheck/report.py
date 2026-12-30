@@ -5,10 +5,20 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from pathlib import Path
+from typing import Union
 from xml.etree import ElementTree as ET
 
 from .baseline import Comparison
 from .engine import Result
+
+
+def write_text(path: Union[str, Path], text: str) -> None:
+    """Write a report, creating its folder first. Build folders are normally
+    git-ignored, so on a fresh CI checkout they do not exist yet."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
 
 
 def _counts(items) -> Counter:

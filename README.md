@@ -137,7 +137,8 @@ wavecheck check sim.vcd -c rules.toml --baseline wavecheck-baseline.json \
 
 * `--github` writes `::error` annotations and a Markdown table to the job summary
 * `--junit` gives one test case per rule, so the CI test tab shows which rule failed
-* exit code 0 = pass, 1 = new violations, 2 = config or parse error
+* report and baseline folders are created if they do not exist, so a fresh checkout works
+* exit code 0 = pass, 1 = new violations, 2 = config, parse, or file error
 
 Baselines come in two modes. `exact` matches by rule, check, and cycle,
 which is strict and right for deterministic sims. `count` matches by rule

@@ -60,7 +60,9 @@ def make_baseline(result: Result, mode: str = "exact") -> dict:
 
 def write_baseline(result: Result, path: Union[str, Path], mode: str = "exact") -> dict:
     data = make_baseline(result, mode)
-    Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return data
 
 

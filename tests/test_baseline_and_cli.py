@@ -119,6 +119,34 @@ def test_cli_json_and_junit(files):
     assert suite.find("testcase/failure") is not None
 
 
+def test_cli_creates_missing_report_directories(files, capsys):
+    # A fresh CI checkout has no reports/ folder. A clean design must still pass.
+    tmp, cfg, good, bad = files
+    j, x = tmp / "reports/json/r.json", tmp / "reports/junit/r.xml"
+    args = ["-c", str(cfg), "-q", "--json", str(j), "--junit", str(x)]
+    assert main(["check", str(good), *args]) == 0, capsys.readouterr().err
+    assert json.loads(j.read_text())["passed"] is True
+    assert ET.parse(x).getroot().get("failures") == "0"
+    # Writing reports must not hide a real failure either.
+    assert main(["check", str(bad), *args]) == 1
+    assert json.loads(j.read_text())["passed"] is False
+
+
+def test_cli_baseline_creates_missing_directory(files):
+    tmp, cfg, _, bad = files
+    b = tmp / "verif/baselines/b.json"
+    assert main(["baseline", str(bad), "-c", str(cfg), "-o", str(b)]) == 0
+    assert main(["check", str(bad), "-c", str(cfg), "-b", str(b), "-q"]) == 0
+
+
+def test_cli_unwritable_report_path_is_an_error(files, capsys):
+    tmp, cfg, good, _ = files
+    (tmp / "blocker").write_text("a file, not a folder")
+    target = tmp / "blocker/r.json"
+    assert main(["check", str(good), "-c", str(cfg), "-q", "--json", str(target)]) == 2
+    assert "blocker" in capsys.readouterr().err
+
+
 def test_cli_github_annotations_and_summary(files, capsys, monkeypatch):
     tmp, cfg, _, bad = files
     summary = tmp / "summary.md"

@@ -14,14 +14,13 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from pathlib import Path
 
 from . import __version__
 from .baseline import compare, load_baseline, write_baseline
 from .config import load_config
 from .engine import check_file
 from .report import (github_annotations, json_report, junit_report, markdown_summary,
-                     text_report)
+                     text_report, write_text)
 from .rules import REGISTRY, ConfigError
 from .vcd import VCDParseError, parse_vcd
 
@@ -38,9 +37,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
         color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
         sys.stdout.write(text_report(result, cmp, max_shown=args.max_shown, color=color))
     if args.json:
-        Path(args.json).write_text(json_report(result, cmp), encoding="utf-8")
+        write_text(args.json, json_report(result, cmp))
     if args.junit:
-        Path(args.junit).write_text(junit_report(result, cmp), encoding="utf-8")
+        write_text(args.junit, junit_report(result, cmp))
     if args.github:
         sys.stdout.write(github_annotations(result, cmp))
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
